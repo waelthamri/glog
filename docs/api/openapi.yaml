@@ -1,0 +1,133 @@
+openapi: 3.0.3
+info:
+  title: Réservation de salles
+  version: 1.0.0
+paths:
+  /salles/libres:
+    get:
+      summary: Voir les salles libres sur un créneau (US-01)
+      parameters:
+        - name: date
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+          example: "2026-11-16"
+        - name: debut
+          in: query
+          required: true
+          schema:
+            type: string
+          example: "10:00"
+        - name: fin
+          in: query
+          required: true
+          schema:
+            type: string
+          example: "12:00"
+      responses:
+        "200":
+          description: Liste des salles libres sur le créneau
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Salle"
+        "400":
+          description: Paramètres invalides (date ou heure mal écrite, fin avant début)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Erreur"
+  /reservations:
+    post:
+      summary: Réserver une salle (US-02)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DemandeReservation"
+      responses:
+        "201":
+          description: Réservation créée
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Reservation"
+        "400":
+          description: Demande refusée par une règle (jour, horaires, durée)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Erreur"
+        "409":
+          description: Conflit avec l'état actuel (salle déjà réservée ou indisponible)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Erreur"
+components:
+  schemas:
+    Salle:
+      type: object
+      properties:
+        nom:
+          type: string
+          example: B12
+        capacite:
+          type: integer
+          example: 40
+        equipements:
+          type: array
+          items:
+            type: string
+          example: [vidéoprojecteur]
+    Erreur:
+      type: object
+      properties:
+        message:
+          type: string
+          example: L'heure de fin doit être après l'heure de début.
+    DemandeReservation:
+      type: object
+      required: [salle, date, debut, fin]
+      properties:
+        salle:
+          type: string
+          example: B14
+        date:
+          type: string
+          format: date
+          example: "2026-11-16"
+        debut:
+          type: string
+          example: "10:00"
+        fin:
+          type: string
+          example: "12:00"
+    Reservation:
+      type: object
+      properties:
+        salle:
+          type: string
+          example: B14
+        enseignant:
+          type: string
+          example: Mme Ben Ali
+        date:
+          type: string
+          format: date
+          example: "2026-11-16"
+        debut:
+          type: string
+          example: "10:00"
+        fin:
+          type: string
+          example: "12:00"
+        statut:
+          type: string
+          enum: [confirmée, annulée]
+          example: confirmée
